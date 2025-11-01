@@ -1,0 +1,191 @@
+#commonconfigurations for all environments
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+  server:
+    base-path: /actuator
+
+spring:
+  application:
+    name: auth-gateway-service
+  profiles:
+    active: dev
+  datasource:
+    url: jdbc:postgresql://0.0.0.0:5432/test_db
+    username: user
+    password: password
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+  cloud:
+    gateway:
+      enabled: true
+      routes:
+        - id: auth-service
+          uri: ${services.auth-service.url}
+          predicates:
+            - Path=/auth/**
+        - id: admin-service
+          uri: ${services.admin-service.url}
+          predicates:
+            - Path=/admin/**
+          filters:
+            - JwtAuthentication=ADMIN
+        - id: user-service
+          uri: ${services.auth-service.url}
+          predicates:
+            - Path=/user/**
+          filters:
+            - JwtAuthentication=USER
+        - id: product-service
+          uri: ${services.auth-service.url}
+          predicates:
+            - Path=/products/**
+          filters:
+            - JwtAuthentication=TRADER
+        - id: trading-service
+          uri: ${services.trade-service.url}
+          predicates:
+            - Path=/trading/**
+          filters:
+            - JwtAuthentication=TRADER
+        - id: fund-service
+          uri: ${services.fund-service.url}
+          predicates:
+            - Path=/fund/**
+          filters:
+            - JwtAuthentication=TRADER
+        - id: public-service
+          uri: ${services.auth-service.url}
+          predicates:
+            - Path=/public/**
+  main:
+    web-application-type: reactive
+
+# Service URLs Configuration
+services:
+  auth-service:
+    url: http://localhost:8080
+  admin-service:
+    url: http://localhost:8081
+  trade-service:
+    url: http://localhost:8082
+  fund-service:
+    url: http://localhost:8083
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+server:
+  port: 8080
+
+# JWT Configuration
+jwt:
+  secret: mySecretKey123456789012345678901234567890
+  expiration: 3600000 # 1 hour in milliseconds
+
+# Logging
+logging:
+  level:
+    com.security_demo: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+
+---
+# Development Profile
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:postgresql://localhost:5432/test_db
+    username: user
+    password: password
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+services:
+  auth-service:
+    url: http://localhost:8080
+  admin-service:
+    url: http://localhost:8081
+  trade-service:
+    url: http://localhost:8082
+  fund-service:
+    url: http://localhost:8083
+
+logging:
+  level:
+    com.security_demo: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    root: INFO
+
+---
+# Production Profile
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: jdbc:postgresql://prod-db-host:5432/prod_db
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+services:
+  auth-service:
+    url: ${AUTH_SERVICE_URL:https://auth-service.yourdomain.com}
+  admin-service:
+    url: ${ADMIN_SERVICE_URL:https://admin-service.yourdomain.com}
+  trade-service:
+    url: ${TRADE_SERVICE_URL:https://trade-service.yourdomain.com}
+  fund-service:
+    url: ${FUND_SERVICE_URL:https://fund-service.yourdomain.com}
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: 7200000 # 2 hours in production
+
+logging:
+  level:
+    com.security_demo: INFO
+    org.springframework.cloud.gateway: WARN
+    root: WARN
+
+---
+# Test Profile
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:testdb
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+
+services:
+  auth-service:
+    url: http://localhost:8080
+  admin-service:
+    url: http://localhost:8081
+  trade-service:
+    url: http://localhost:8082
+  fund-service:
+    url: http://localhost:8083
+
+logging:
+  level:
+    com.security_demo: DEBUG
+    org.springframework.cloud.gateway: DEBUG
